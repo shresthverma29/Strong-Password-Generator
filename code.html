@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strong Password Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f4f4f9;
+            margin: 0;
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box; /* Ensures padding doesn't increase total width */
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .checkbox-group {
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group label {
+            font-weight: normal;
+            display: inline-block;
+            margin-left: 5px;
+        }
+
+        #password-output {
+            margin-top: 20px;
+            text-align: center;
+            padding: 15px;
+            border: 2px dashed #007bff;
+            border-radius: 5px;
+            word-wrap: break-word; /* Allows long passwords to wrap */
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Strong Password Generator</h1>
+
+        <div class="input-group">
+            <label for="length">Password Length (Min 8, Max 64)</label>
+            <input type="number" id="length" min="8" max="64" value="16">
+        </div>
+
+        <div class="checkbox-group">
+            <input type="checkbox" id="uppercase" checked>
+            <label for="uppercase">Include Uppercase Letters (A-Z)</label><br>
+
+            <input type="checkbox" id="lowercase" checked>
+            <label for="lowercase">Include Lowercase Letters (a-z)</label><br>
+
+            <input type="checkbox" id="numbers" checked>
+            <label for="numbers">Include Numbers (0-9)</label><br>
+
+            <input type="checkbox" id="symbols" checked>
+            <label for="symbols">Include Symbols (!@#$%, etc.)</label>
+        </div>
+
+        <button onclick="generatePassword()">Generate Password</button>
+
+        <div class="input-group">
+            <label for="password-output">Generated Password</label>
+            <div id="password-output">Click "Generate Password"</div>
+        </div>
+    </div>
+
+    <script>
+        // Define character sets
+        const charSets = {
+            uppercase: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+            lowercase: 'abcdefghijklmnopqrstuvwxyz',
+            numbers: '0123456789',
+            symbols: '!@#$%^&*()_+-=[]{}|;:",.<>/?~'
+        };
+
+        // --- Critical Password Rules ---
+        // 1. Minimum length is enforced (8 characters).
+        // 2. Maximum length is enforced (64 characters).
+        // 3. At least one character type (Uppercase, Lowercase, Numbers, Symbols) is required.
+        // 4. The generated password is guaranteed to contain at least one character from each selected set.
+
+        function generatePassword() {
+            const lengthInput = document.getElementById('length');
+            let length = parseInt(lengthInput.value, 10);
+
+            // Get selected character sets
+            const includeUppercase = document.getElementById('uppercase').checked;
+            const includeLowercase = document.getElementById('lowercase').checked;
+            const includeNumbers = document.getElementById('numbers').checked;
+            const includeSymbols = document.getElementById('symbols').checked;
+
+            let password = '';
+            let allChars = '';
+            let guaranteedChars = [];
+            let outputElement = document.getElementById('password-output');
+
+            // --- Rule 1 & 2: Enforce Length Constraints ---
+            if (length < 8) {
+                length = 8;
+                lengthInput.value = 8;
+            } else if (length > 64) {
+                length = 64;
+                lengthInput.value = 64;
+            }
+
+            // --- Rule 3: Check if at least one character set is selected ---
+            const options = [
+                { checked: includeUppercase, chars: charSets.uppercase, type: 'uppercase' },
+                { checked: includeLowercase, chars: charSets.lowercase, type: 'lowercase' },
+                { checked: includeNumbers, chars: charSets.numbers, type: 'numbers' },
+                { checked: includeSymbols, chars: charSets.symbols, type: 'symbols' }
+            ];
+
+            const enabledOptions = options.filter(option => option.checked);
+
+            if (enabledOptions.length === 0) {
+                outputElement.textContent = '❌ Error: Select at least one character type!';
+                outputElement.style.color = 'red';
+                outputElement.style.borderColor = 'red';
+                return;
+            }
+
+            // Build 'allChars' pool and 'guaranteedChars' array
+            enabledOptions.forEach(option => {
+                allChars += option.chars;
+                // --- Rule 4: Add one guaranteed character from each selected set ---
+                // Randomly select one character from the set and add it to the guaranteed list
+                const randomChar = option.chars.charAt(Math.floor(Math.random() * option.chars.length));
+                guaranteedChars.push(randomChar);
+            });
+
+            // Add the guaranteed characters to the password first
+            password = guaranteedChars.join('');
+
+            // Fill the remaining length with random characters from the combined pool
+            for (let i = password.length; i < length; i++) {
+                const randomChar = allChars.charAt(Math.floor(Math.random() * allChars.length));
+                password += randomChar;
+            }
+
+            // Shuffle the password to prevent the guaranteed characters from always being at the start
+            password = shuffleString(password);
+
+            // Display the final result
+            outputElement.textContent = password;
+            outputElement.style.color = '#333';
+            outputElement.style.borderColor = '#007bff';
+        }
+
+        /**
+         * Shuffles the characters of a string using the Fisher-Yates (Knuth) algorithm.
+         * @param {string} str - The string to shuffle.
+         * @returns {string} The shuffled string.
+         */
+        function shuffleString(str) {
+            let array = str.split('');
+            for (let i = array.length - 1; i > 0; i--) {
+                // Pick a random element before the current one
+                const j = Math.floor(Math.random() * (i + 1));
+                // Swap the two elements
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array.join('');
+        }
+    </script>
+</body>
+</html>
